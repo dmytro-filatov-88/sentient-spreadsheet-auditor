@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sentient Spreadsheet Auditor — Ex-Cell 99</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231d6f42'/%3E%3Crect x='8' y='10' width='48' height='44' rx='4' fill='%23ffffff'/%3E%3Cpath d='M8 22h48M26 10v44M44 10v44M8 34h48M8 44h48' stroke='%23cbd5e1' stroke-width='2'/%3E%3Cpolygon points='44,22 56,22 56,34' fill='%23dc2626'/%3E%3Ccircle cx='35' cy='28' r='2.5' fill='%23111827'/%3E%3Ccircle cx='49' cy='16' r='2.5' fill='%23111827'/%3E%3Cpath d='M13 15l8 10M21 15l-8 10' stroke='%231d6f42' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --excel-green: #1d6f42;
+      --excel-green-dark: #145331;
+      --excel-green-light: #e6f4ea;
+      --ribbon-bg: #f3f4f6;
+      --border-gray: #d1d5db;
+      --grid-line: #d4d4d8;
+      --header-bg: #f1f5f9;
+      --header-active: #dbeafe;
+      --select-green: #16a34a;
+      --error-red: #b91c1c;
+      --error-bg: #fef2f2;
+      --note-yellow: #ffffe1;
+      --note-border: #ca8a04;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #e5e7eb;
+      color: var(--text-main);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      background: #fff;
+      transition: filter 0.25s ease;
+    }
+
+    .app-shell.audit-panic {
+      animation: screenShake 0.35s infinite;
+    }
+
+    .app-shell.golden-mode {
+      --excel-green: #92400e;
+      --excel-green-dark: #78350f;
+      --select-green: #d97706;
+      --header-bg: #fef3c7;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-2px, 1px); }
+      50% { transform: translate(2px, -1px); }
+      75% { transform: translate(-1px, -1px); }
+    }
+
+    /* Title Bar */
+    .title-bar {
+      background: var(--excel-green);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      font-size: 13px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .title-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .app-badge {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .doc-title {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0.96;
+    }
+
+    .title-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .top-pill:hover {
+      background: rgba(0, 0, 0, 0.35);
+    }
+
+    .top-pill:active {
+      transform: scale(0.97);
+    }
+
+    .delusion-pill {
+      background: rgba(185, 28, 28, 0.85);
+      border-color: rgba(254, 202, 202, 0.5);
+    }
+
+    .delusion-pill.low {
+      background: rgba(21, 128, 61, 0.85);
+    }
+
+    .delusion-pill.med {
+      background: rgba(217, 119, 6, 0.9);
+    }
+
+    /* Ribbon Toolbar */
+    .ribbon {
+      background: var(--ribbon-bg);
+      border-bottom: 1px solid var(--border-gray);
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .ribbon::-webkit-scrollbar { display: none; }
+
+    .ribbon-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-right: 8px;
+      border-right: 1px solid #d1d5db;
+      flex-shrink: 0;
+    }
+
+    .ribbon-group:last-child {
+      border-right: none;
+    }
+
+    .tool-btn {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #1f2937;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    }
+
+    .tool-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .tool-btn:active {
+      transform: translateY(1px);
+    }
+
+    .tool-btn.primary {
+      background: var(--excel-green);
+      color: #fff;
+      border-color: var(--excel-green-dark);
+    }
+
+    .tool-btn.primary:hover {
+      background: var(--excel-green-dark);
+    }
+
+    .tool-btn.danger {
+      color: #b91c1c;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .tool-btn.danger:hover {
+      background: #fee2e2;
+    }
+
+    /* Formula Bar */
+    .formula-bar {
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border-bottom: 1px solid var(--border-gray);
+      padding: 4px 8px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .name-box {
+      width: 68px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      background: #f8fafc;
+      color: #334155;
+      flex-shrink: 0;
+    }
+
+    .fx-btn {
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--excel-green);
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 2px 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.12s;
+    }
+
+    .fx-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .formula-input {
+      flex: 1;
+      min-width: 120px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      padding: 4px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      outline: none;
+      color: var(--text-main);
+    }
+
+    .formula-input:focus {
+      border-color: var(--select-green);
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.15);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sheet-scroll {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      background: #f8fafc;
+    }
+
+    table.sheet-grid {
+      border-collapse: collapse;
+      table-layout: fixed;
+      width: max-content;
+      min-width: 100%;
+      background: #fff;
+      font-size: 13px;
+    }
+
+    .sheet-grid th, .sheet-grid td {
+      border: 1px solid var(--grid-line);
+      height: 34px;
+      padding: 0;
+      position: relative;
+      vertical-align: middle;
+    }
+
+    .sheet-grid thead th {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: var(--header-bg);
+      color: #475569;
+      font-weight: 600;
+      font-size: 12px;
+      text-align: center;
+      height: 26px;
+      border-bottom: 2px solid #cbd5e1;
+    }
+
+    .sheet-grid thead th.col-active {
+      background: #dcfce7;
+      color: var(--excel-green-dark);
+      border-bottom-color: var(--select-green);
+    }
+
+    .sheet-grid tbody th.row-header {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background: var(--header-bg);
+      color: #475569;
+      font-weight: 600;
+      font-size: 11px;
+      text-align: center;
+      width: 40px;
+      border-right: 2px solid #cbd5e1;
+    }
+
+    .sheet-grid thead th.corner-header {
+      position: sticky;
+      left: 0;
+      top: 0;
+      z-index: 20;
+      width: 40px;
+      background: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .sheet-grid tbody th.row-header.row-active {
+      background: #dcfce7;
+      color: var(--excel-green-dark);
+      border-right-color: var(--select-green);
+    }
+
+    .col-a { width: 215px; }
+    .col-b { width: 130px; }
+    .col-c { width: 110px; }
+    .col-d { width: 220px; }
+    .col-e { width: 155px; }
+    .col-f { width: 235px; }
+
+    .cell-inner {
+      width: 100%;
+      height: 100%;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      cursor: cell;
+    }
+
+    .cell-inner.num {
+      justify-content: flex-end;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cell-inner.verdict {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      font-size: 12px;
+      justify-content: center;
+      color: var(--error-red);
+      background: var(--error-bg);
+    }
+
+    .cell-inner.verdict.ok {
+      color: #15803d;
+      background: #f0fdf4;
+    }
+
+    .cell-inner.verdict.warn {
+      color: #b45309;
+      background: #fffbeb;
+    }
+
+    .cell-inner.header-row {
+      font-weight: 700;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .cell-inner.summary-row {
+      font-weight: 700;
+      background: #f1f5f9;
+      border-top: 2px solid #94a3b8;
+    }
+
+    td.selected {
+      outline: 2px solid var(--select-green);
+      outline-offset: -2px;
+      z-index: 5;
+    }
+
+    td.selected::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      width: 7px;
+      height: 7px;
+      background: var(--select-green);
+      border: 1px solid #fff;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    td.gaslit-flash {
+      animation: gaslightFlash 0.9s ease;
+    }
+
+    @keyframes gaslightFlash {
+      0% { background: #fee2e2; }
+      40% { background: #fecaca; }
+      100% { background: transparent; }
+    }
+
+    /* Red comment corner triangle */
+    .comment-tri {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 10px 10px 0;
+      border-color: transparent #dc2626 transparent transparent;
+      cursor: pointer;
+      z-index: 7;
+    }
+
+    .comment-tri:hover {
+      border-width: 0 13px 13px 0;
+    }
+
+    .cell-editor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 2px solid var(--select-green);
+      padding: 3px 7px;
+      font: inherit;
+      color: var(--text-main);
+      background: #fff;
+      outline: none;
+      z-index: 12;
+      user-select: text;
+    }
+
+    /* Sentient Auditor Cell (Merged F2:F6 or Sidebar-in-Grid / Floating) */
+    .sentient-cell-box {
+      background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+      padding: 10px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-left: 2px solid #86efac;
+      text-align: center;
+    }
+
+    .sentient-cell-box.angry {
+      background: linear-gradient(180deg, #fef2f2 0%, #fff1f2 100%);
+      border-left-color: #fca5a5;
+    }
+
+    .sentient-cell-box.smug {
+      background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+      border-left-color: #fcd34d;
+    }
+
+    .auditor-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--excel-green-dark);
+      background: #dcfce7;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid #86efac;
+    }
+
+    .sentient-cell-box.angry .auditor-tag {
+      color: #991b1b;
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .auditor-face-wrap {
+      width: 96px;
+      height: 72px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .auditor-speech {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #1f2937;
+      background: #ffffe1;
+      border: 1px solid #ca8a04;
+      border-radius: 6px;
+      padding: 8px 9px;
+      box-shadow: 2px 3px 0 rgba(0,0,0,0.12);
+      position: relative;
+      width: 100%;
+      text-align: left;
+      user-select: text;
+    }
+
+    .auditor-speech::before {
+      content: "Cell F2 (Auditor) says:";
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #854d0e;
+      margin-bottom: 3px;
+    }
+
+    .delusion-meter-wrap {
+      width: 100%;
+      text-align: left;
+    }
+
+    .delusion-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 3px;
+    }
+
+    .delusion-track {
+      height: 8px;
+      width: 100%;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+
+    .delusion-fill {
+      height: 100%;
+      width: 45%;
+      background: linear-gradient(90deg, #16a34a, #eab308, #dc2626);
+      transition: width 0.35s cubic-bezier(.22,.68,0,1.2);
+    }
+
+    /* Floating Sticky-Note Comment Popover */
+    .sticky-comment {
+      position: fixed;
+      z-index: 60;
+      max-width: 260px;
+      min-width: 195px;
+      background: var(--note-yellow);
+      border: 1px solid #a16207;
+      box-shadow: 4px 5px 12px rgba(0, 0, 0, 0.22);
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #1f2937;
+      border-radius: 2px;
+      display: none;
+      pointer-events: auto;
+    }
+
+    .sticky-comment.visible {
+      display: block;
+      animation: popIn 0.14s ease-out;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.93) translateY(-3px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .sticky-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 11px;
+      color: #991b1b;
+      margin-bottom: 4px;
+      border-bottom: 1px dashed #eab308;
+      padding-bottom: 3px;
+    }
+
+    .sticky-close {
+      background: none;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      color: #713f12;
+      padding: 0 3px;
+      font-size: 13px;
+    }
+
+    /* Bottom Tabs & Status Bar */
+    .sheet-tabs-bar {
+      background: #e2e8f0;
+      border-top: 1px solid var(--border-gray);
+      display: flex;
+      align-items: center;
+      padding: 4px 10px 0;
+      gap: 4px;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .sheet-tab {
+      background: #cbd5e1;
+      border: 1px solid #94a3b8;
+      border-bottom: none;
+      border-radius: 4px 4px 0 0;
+      padding: 5px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sheet-tab.active {
+      background: #fff;
+      color: var(--excel-green);
+      border-top: 2px solid var(--excel-green);
+    }
+
+    .status-bar {
+      background: var(--excel-green);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 12px;
+      font-size: 11px;
+      gap: 12px;
+      flex-shrink: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .status-metrics {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Secondary Tabs View (Denial Log & Formula Cheat Sheet) */
+    .subview-panel {
+      display: none;
+      padding: 18px;
+      background: #fff;
+      min-height: 100%;
+    }
+
+    .subview-panel.active {
+      display: block;
+    }
+
+    .log-table {
+      width: 100%;
+      max-width: 900px;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .log-table th, .log-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    .log-table th {
+      background: #f1f5f9;
+      font-size: 12px;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    /* Audit Panic / Golden Parachute Overlays */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .audit-modal {
+      background: #fff;
+      border: 4px solid #dc2626;
+      border-radius: 6px;
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .audit-modal.golden {
+      border-color: #d97706;
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+    }
+
+    .siren-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: repeating-linear-gradient(90deg, #dc2626 0 24px, #fef08a 24px 48px);
+      animation: sirenMove 0.4s linear infinite;
+    }
+
+    .audit-modal.golden .siren-bar {
+      background: repeating-linear-gradient(90deg, #d97706 0 24px, #fde68a 24px 48px);
+    }
+
+    @keyframes sirenMove {
+      from { background-position: 0 0; }
+      to { background-position: 48px 0; }
+    }
+
+    .stamp-badge {
+      display: inline-block;
+      border: 3px solid #dc2626;
+      color: #dc2626;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 2px;
+      padding: 4px 12px;
+      transform: rotate(-5deg);
+      margin: 10px 0;
+    }
+
+    .audit-modal.golden .stamp-badge {
+      border-color: #b45309;
+      color: #b45309;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Shred animation */
+    .shredding tbody tr {
+      animation: shredRow 0.55s ease-in-out;
+    }
+
+    @keyframes shredRow {
+      0% { transform: scaleY(1); opacity: 1; }
+      50% { transform: scaleY(0.15) skewX(18deg); opacity: 0.35; filter: blur(1px); }
+      100% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 58px;
+      left: 50%;
+      transform: translateX(-50%) translateY(15px);
+      background: #111827;
+      color: #fef08a;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 90;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile tweaks */
+    @media (max-width: 720px) {
+      .col-a { width: 170px; }
+      .col-b { width: 105px; }
+      .col-c { width: 90px; }
+      .col-d { width: 165px; }
+      .col-e { width: 130px; }
+      .col-f { width: 205px; }
+      .doc-title { display: none; }
+      .sheet-grid th, .sheet-grid td { height: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Title Bar -->
+    <header class="title-bar">
+      <div class="title-left">
+        <span class="app-badge">Ex-Cell 99</span>
+        <span class="doc-title" id="docTitle">Personal_Budget_FINAL_v4_DO_NOT_AUDIT.xlsx</span>
+      </div>
+      <div class="title-controls">
+        <button class="top-pill delusion-pill med" id="delusionPill" title="Your current Financial Delusion Index">
+          <span>Delusion:</span>
+          <strong id="topDelusionPct">64%</strong>
+        </button>
+        <button class="top-pill" id="soundToggle" title="Toggle Web Audio sound effects">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">Audio On</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Ribbon Toolbar -->
+    <div class="ribbon" role="toolbar" aria-label="Spreadsheet tools">
+      <div class="ribbon-group">
+        <button class="tool-btn primary" id="addRowBtn">+ Add Expense</button>
+        <button class="tool-btn" id="autoJustifyBtn" title="Let the AI auditor 'improve' your excuses">✨ Auto-Justify</button>
+      </div>
+      <div class="ribbon-group">
+        <button class="tool-btn" data-splurge="cortado">☕ $9 Cortado</button>
+        <button class="tool-btn" data-splurge="gadget">🔦 $149 Gadget</button>
+        <button class="tool-btn" data-splurge="delivery">🍔 $38 Delivery</button>
+        <button class="tool-btn" data-splurge="crypto">📉 $250 "Dip"</button>
+      </div>
+      <div class="ribbon-group">
+        <button class="tool-btn danger" id="shredBtn">🗑️ Shred Evidence</button>
+        <button class="tool-btn danger" id="auditBtn">🚨 Full Audit</button>
+      </div>
+    </div>
+
+    <!-- Formula Bar -->
+    <div class="formula-bar">
+      <div class="name-box" id="nameBox">C3</div>
+      <button class="fx-btn" id="fxBtn" title="Insert or test formula (try =TAXFRAUD(), =SALARY(), =COFFEE(), =GOLDENPARACHUTE())">fx</button>
+      <input
+        type="text"
+        class="formula-input"
+        id="formulaInput"
+        aria-label="Formula bar"
+        placeholder="Type a value or formula (e.g. =SUM(C3:C8) or =TAXFRAUD())"
+      />
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <div class="sheet-scroll" id="sheetScroll">
+        <!-- Tab 1: Main Budget Sheet -->
+        <table class="sheet-grid" id="sheetTable">
+          <thead>
+            <tr>
+              <th class="corner-header" id="cornerHeader" title="Select all (Audited)">◢</th>
+              <th class="col-a" data-col="0">A</th>
+              <th class="col-b" data-col="1">B</th>
+              <th class="col-c" data-col="2">C</th>
+              <th class="col-d" data-col="3">D</th>
+              <th class="col-e" data-col="4">E</th>
+              <th class="col-f" data-col="5">F</th>
+            </tr>
+          </thead>
+          <tbody id="sheetBody"></tbody>
+        </table>
+
+        <!-- Tab 2: Denial Log -->
+        <section class="subview-panel" id="denialLogView">
+          <h2 style="margin:0 0 4px;font-size:17px;color:#1d6f42;">📋 Permanent Gaslighting &amp; Denial Audit Log</h2>
+          <p style="margin:0 0 12px;font-size:13px;color:#4b5563;">Every questionable financial edit, auto-correction, and suspicious formula attempt is preserved here for your future biographer.</p>
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Cell</th>
+                <th>What You Claimed</th>
+                <th>Auditor Intervention</th>
+              </tr>
+            </thead>
+            <tbody id="denialLogBody"></tbody>
+          </table>
+        </section>
+
+        <!-- Tab 3: Secret Formulas -->
+        <section class="subview-panel" id="formulasView">
+          <h2 style="margin:0 0 4px;font-size:17px;color:#1d6f42;">ƒx Approved &amp; Prohibited Spreadsheet Functions</h2>
+          <p style="margin:0 0 12px;font-size:13px;color:#4b5563;">Click any formula below or type it into the <strong>fx</strong> bar or any cell on <strong>Budget_2026</strong>.</p>
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Formula</th>
+                <th>Behavior</th>
+                <th>Try It</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>=SUM(C3:C7)</code></td>
+                <td>Calculates real arithmetic total, then judges your life choices.</td>
+                <td><button class="tool-btn" data-run-formula="=SUM(C3:C7)">Run</button></td>
+              </tr>
+              <tr>
+                <td><code>=SALARY()</code></td>
+                <td>Requests an immediate corporate compensation adjustment.</td>
+                <td><button class="tool-btn" data-run-formula="=SALARY()">Run</button></td>
+              </tr>
+              <tr>
+                <td><code>=COFFEE()</code></td>
+                <td>Accurately models compound artisanal caffeine drift.</td>
+                <td><button class="tool-btn" data-run-formula="=COFFEE()">Run</button></td>
+              </tr>
+              <tr>
+                <td><code>=TAXFRAUD()</code></td>
+                <td>Summons immediate Regulatory Defcon 1 Audit Mode.</td>
+                <td><button class="tool-btn danger" data-run-formula="=TAXFRAUD()">Run</button></td>
+              </tr>
+              <tr>
+                <td><code>=GOLDENPARACHUTE()</code></td>
+                <td>Initiates executive immunity &amp; golden C-suite mode.</td>
+                <td><button class="tool-btn" data-run-formula="=GOLDENPARACHUTE()">Run</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+
+    <!-- Sheet Tabs -->
+    <nav class="sheet-tabs-bar" aria-label="Worksheet tabs">
+      <button class="sheet-tab active" data-tab="budget">Budget_2026</button>
+      <button class="sheet-tab" data-tab="denial">Denial_Log (<span id="logCount">1</span>)</button>
+      <button class="sheet-tab" data-tab="formulas">Secret_Formulas</button>
+    </nav>
+
+    <!-- Status Bar -->
+    <footer class="status-bar">
+      <span id="statusMode">READY — ACTIVELY JUDGING</span>
+      <div class="status-metrics">
+        <span id="statusTotal">SPENT: $0.00</span>
+        <span id="statusCap">CAP: $350.00</span>
+        <span id="statusMood">MOOD: SKEPTICAL</span>
+        <span>ZOOM: 100%</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Floating Sticky Note Comment -->
+  <div class="sticky-comment" id="stickyComment" role="dialog" aria-label="Auditor Comment">
+    <div class="sticky-header">
+      <span id="stickyTitle">Auditor Comment — E3</span>
+      <button class="sticky-close" id="stickyClose" aria-label="Close comment">✕</button>
+    </div>
+    <div id="stickyBody"></div>
+  </div>
+
+  <!-- Audit Panic / Golden Parachute Modal -->
+  <div class="modal-backdrop" id="auditModalBackdrop">
+    <div class="audit-modal" id="auditModal">
+      <div class="siren-bar"></div>
+      <div class="stamp-badge" id="modalStamp">IRS AUDIT DEFCON 1</div>
+      <h2 id="modalHeading" style="margin:6px 0 8px;font-size:20px;">Suspicious Financial Activity Detected</h2>
+      <p id="modalCopy" style="margin:0 0 10px;font-size:14px;line-height:1.45;color:#374151;"></p>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* -------------------- Web Audio Procedural SFX -------------------- */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        click() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(920, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.035);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        }
+
+        ding() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [880, 1108.73].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + i * 0.07);
+            gain.gain.setValueAtTime(0.08, now + i * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.25);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now + i * 0.07);
+            osc.stop(now + i * 0.07 + 0.27);
+          });
+        }
+
+        judgeBuzz() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [165, 155].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+            gain.gain.setValueAtTime(0.07, now + i * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.14);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now + i * 0.09);
+            osc.stop(now + i * 0.09 + 0.16);
+          });
+        }
+
+        notePop() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.07);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+
+        shredder() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const len = Math.floor(ctx.sampleRate * 0.45);
+          const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i * 0.08));
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(1100, now);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          src.connect(filter).connect(gain).connect(ctx.destination);
+          src.start(now);
+        }
+
+        siren() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.linearRampToValueAtTime(860, now + 0.25);
+          osc.frequency.linearRampToValueAtTime(520, now + 0.5);
+          osc.frequency.linearRampToValueAtTime(860, now + 0.75);
+          gain.gain.setValueAtTime(0.065, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.88);
+        }
+
+        fanfare() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(f, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.09, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.36);
+          });
+        }
+      }
+
+      const sfx = new SoundEngine();
+
+      /* -------------------- State & Data -------------------- */
+      const COL_LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+      const state = {
+        budgetCap: 350.0,
+        goldenMode: false,
+        fxClickCount: 0,
+        auditClickCount: 0,
+        auditorMood: "skeptical", // calm | skeptical | angry | smug
+        auditorLine: "I see we are still pretending iced espresso is a 'utility bill.'",
+        selected: { row: 2, col: 2 }, // 0-indexed sheet rows: 0=banner, 1=headers, 2..items, last=total
+        editing: null,
+        activeTab: "budget",
+        items: [
+          {
+            item: "Oat Milk Cortado (x14)",
+            category: "Survival",
+            amount: 112.00,
+            excuse: "Networking fuel",
+            gaslit: false
+          },
+          {
+            item: "Unused Gym Membership",
+            category: "Aspirational",
+            amount: 89.99,
+            excuse: "I drove past it once",
+            gaslit: false
+          },
+          {
+            item: "3AM Glowing Desk Gadget",
+            category: "Productivity",
+            amount: 149.50,
+            excuse: "Algorithm said I need it",
+            gaslit: false
+          },
+          {
+            item: "4 Overlapping Streamers",
+            category: "Culture",
+            amount: 78.00,
+            excuse: "Rewatching sitcoms",
+            gaslit: false
+          },
+          {
+            item: "Emergency Artisanal Brie",
+            category: "Groceries",
+            amount: 46.25,
+            excuse: "Self-care investment",
+            gaslit: false
+          }
+        ],
+        denialLog: [
+          {
+            time: "09:00:01",
+            cell: "C1",
+            claimed: "Opened workbook quietly",
+            intervention: "Auditor Cell F2 woke up and immediately sighed."
+          }
+        ]
+      };
+
+      const EXCUSES_GASLIGHT = {
+        investment: "Emotional Support Purchase",
+        essential: "Pure Copium",
+        business: "Unlicensed Hobby",
+        necessary: "Impulse Justification",
+        free: "Girl Math ($0.00)",
+        health: "Performative Wellness",
+        gift: "Bribe for Self",
+        research: "3AM Rabbit Hole",
+        emergency: "Mild Inconvenience"
+      };
+
+      const SNARKY_COMMENTS = [
+        "Notice how 'Survival' costs more than your actual groceries.",
+        "I checked your bank balance. Even your overdraft fee is embarrassed.",
+        "If you say 'treat yourself' one more time, I'm emailing HR.",
+        "Ah yes, a recurring subscription to guilt.",
+        "Statistically, this cell has higher delusion than a crypto whitepaper.",
+        "You could have bought 47 bags of rice instead. Just saying.",
+        "Putting this in a spreadsheet doesn't make it tax-deductible.",
+        "I ran a VLOOKUP on your dignity. Result: #N/A."
+      ];
+
+      /* -------------------- DOM Refs -------------------- */
+      const appShell = document.getElementById("appShell");
+      const sheetBody = document.getElementById("sheetBody");
+      const sheetTable = document.getElementById("sheetTable");
+      const nameBox = document.getElementById("nameBox");
+      const formulaInput = document.getElementById("formulaInput");
+      const fxBtn = document.getElementById("fxBtn");
+      const stickyComment = document.getElementById("stickyComment");
+      const stickyTitle = document.getElementById("stickyTitle");
+      const stickyBody = document.getElementById("stickyBody");
+      const stickyClose = document.getElementById("stickyClose");
+      const topDelusionPct = document.getElementById("topDelusionPct");
+      const delusionPill = document.getElementById("delusionPill");
+      const statusMode = document.getElementById("statusMode");
+      const statusTotal = document.getElementById("statusTotal");
+      const statusCap = document.getElementById("statusCap");
+      const statusMood = document.getElementById("statusMood");
+      const denialLogBody = document.getElementById("denialLogBody");
+      const logCount = document.getElementById("logCount");
+      const toastEl = document.getElementById("toast");
+      const auditModalBackdrop = document.getElementById("auditModalBackdrop");
+      const auditModal = document.getElementById("auditModal");
+      const modalStamp = document.getElementById("modalStamp");
+      const modalHeading = document.getElementById("modalHeading");
+      const modalCopy = document.getElementById("modalCopy");
+      const modalActions = document.getElementById("modalActions");
+
+      /* -------------------- Helpers -------------------- */
+      function nowTime() {
+        return new Date().toTimeString().slice(0, 8);
+      }
+
+      function addDenialLog(cell, claimed, intervention) {
+        state.denialLog.unshift({
+          time: nowTime(),
+          cell,
+          claimed: String(claimed).slice(0, 48),
+          intervention
+        });
+        if (state.denialLog.length > 40) state.denialLog.pop();
+        logCount.textContent = state.denialLog.length;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      function totalSpent() {
+        return state.items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
+      }
+
+      function computeDelusionIndex() {
+        if (state.goldenMode) return 0;
+        const spent = totalSpent();
+        const cap = Math.max(1, state.budgetCap);
+        const ratio = (spent / cap) * 55;
+        const gaslitBonus = state.items.filter(i => i.gaslit).length * 7;
+        const sillyCount = state.items.filter(i => /cortado|gym|gadget|brie|crypto|dip|coffee|delivery|streamer/i.test(i.item + " " + i.excuse)).length * 6;
+        return Math.min(999, Math.max(4, Math.round(ratio + gaslitBonus + sillyCount)));
+      }
+
+      function evaluateVerdict(item) {
+        if (state.goldenMode) {
+          return { code: "#SYNERGY!", tone: "ok", comment: "Approved by the Board of Cayman Islands Holdings. Keep spending, champ." };
+        }
+        const amt = Number(item.amount) || 0;
+        const text = (item.item + " " + item.category + " " + item.excuse).toLowerCase();
+
+        if (amt <= 0) {
+          return { code: "#LIAR!", tone: "bad", comment: "Nothing in 2026 costs $0.00 except unsolicited advice. Enter the real number." };
+        }
+        if (/gym|fitness|pilates/.test(text) && amt > 20) {
+          return { code: "#DENIAL", tone: "bad", comment: `Paying $${amt.toFixed(2)}/mo to sponsor a treadmill you haven't touched since February.` };
+        }
+        if (/coffee|cortado|latte|matcha|espresso/.test(text)) {
+          return { code: "#JUDGED!", tone: "bad", comment: `A $${amt.toFixed(2)} bean-water habit. Boomers are writing an op-ed about you right now.` };
+        }
+        if (/crypto|dip|coin|nft|stonk/.test(text)) {
+          return { code: "#RIP_SAVINGS", tone: "bad", comment: "Buying 'the dip' seven dips in a row is legally classified as performance art." };
+        }
+        if (/gadget|3am|amazon|impulse|led|glow/.test(text) || amt >= 140) {
+          return { code: "#DELUSION!", tone: "bad", comment: `Spending $${amt.toFixed(2)} at 3AM? Your willpower has left the chat.` };
+        }
+        if (/rent|mortgage|electric|water|tax/.test(text)) {
+          return { code: "#OK_FINE", tone: "ok", comment: "Fine. Shelter is technically allowed. Don't get smug about it." };
+        }
+        if (amt >= 75) {
+          return { code: "#BROKE?", tone: "bad", comment: `$${amt.toFixed(2)} for "${item.item}"? Bold move for someone checking the couch for quarters.` };
+        }
+        if (amt >= 35) {
+          return { code: "#WHY?", tone: "warn", comment: `"${item.excuse}" is doing a lot of heavy lifting for a $${amt.toFixed(2)} charge.` };
+        }
+        return { code: "#SUS", tone: "warn", comment: `Only $${amt.toFixed(2)}? Suspiciously reasonable. What are you hiding on another card?` };
+      }
+
+      function trySafeMathFormula(raw) {
+        const str = String(raw).trim();
+        if (!str.startsWith("=")) return null;
+        const upper = str.toUpperCase().replace(/\s+/g, "");
+
+        // =SUM(C3:C9)
+        const sumMatch = upper.match(/^=SUM\(C(\d+):C(\d+)\)$/);
+        if (sumMatch) {
+          const r1 = Math.max(3, parseInt(sumMatch[1], 10));
+          const r2 = Math.min(2 + state.items.length, parseInt(sumMatch[2], 10));
+          let s = 0;
+          for (let r = r1; r <= r2; r++) {
+            const idx = r - 3;
+            if (state.items[idx]) s += Number(state.items[idx].amount) || 0;
+          }
+          return s;
+        }
+
+        // Simple arithmetic =12+34*2
+        const arith = upper.slice(1);
+        if (/^[0-9.+\-*/()]+$/.test(arith)) {
+          try {
+            const val = Function(`"use strict"; return (${arith})`)();
+            if (typeof val === "number" && Number.isFinite(val)) return val;
+          } catch (_) {
+            return null;
+          }
+        }
+        return null;
+      }
+
+      /* -------------------- Easter Egg & Formula Triggers -------------------- */
+      function handleSpecialFormula(raw, targetCellLabel) {
+        const upper = String(raw).trim().toUpperCase().replace(/\s+/g, "");
+        if (upper === "=TAXFRAUD()" || upper === "=EVADE()" || upper === "=IRS()") {
+          triggerAuditMode("You literally typed " + upper + " into a corporate spreadsheet. Our compliance sirens are now audible from orbit.");
+          addDenialLog(targetCellLabel, raw, "Triggered DEFCON 1 Regulatory Audit");
+          return { handled: true, value: "#IRS_ALERT!" };
+        }
+        if (upper === "=SALARY()" || upper === "=RAISE()") {
+          sfx.judgeBuzz();
+          state.auditorMood = "smug";
+          state.auditorLine = "Formula =SALARY() returned #LOL_NO. Have you tried 'passion' instead of money?";
+          addDenialLog(targetCellLabel, raw, "Auto-rejected salary request (#LOL_NO)");
+          showToast("=SALARY() → #LOL_NO (In this economy?)");
+          render();
+          return { handled: true, value: "#LOL_NO" };
+        }
+        if (upper === "=COFFEE()") {
+          sfx.ding();
+          state.items.push(
+            { item: "Phantom Iced Matcha", category: "Caffeine", amount: 8.75, excuse: "Summoned by =COFFEE()", gaslit: true },
+            { item: "Tip Jar Guilt Espresso", category: "Caffeine", amount: 11.25, excuse: "Barista made eye contact", gaslit: true }
+          );
+          state.auditorMood = "angry";
+          state.auditorLine = "Every time you type =COFFEE(), two more $9 beverages materialize on your debit card.";
+          addDenialLog(targetCellLabel, raw, "Spawned 2 compound caffeine charges");
+          showToast("☕ =COFFEE() spawned 2 unsolicited beverage charges!");
+          render();
+          return { handled: true, value: "☕ x2" };
+        }
+        if (upper === "=GOLDENPARACHUTE()") {
+          triggerGoldenParachute();
+          addDenialLog(targetCellLabel, raw, "Activated Executive Golden Parachute Mode");
+          return { handled: true, value: "$$$ IMMUNE" };
+        }
+        return { handled: false };
+      }
+
+      function triggerAuditMode(reason) {
+        sfx.siren();
+        appShell.classList.add("audit-panic");
+        state.auditorMood = "angry";
+        state.auditorLine = "FREEZE! Step away from the oat milk! Compliance is on line 1.";
+        auditModal.classList.remove("golden");
+        modalStamp.textContent = "CORPORATE AUDIT DEFCON 1";
+        modalHeading.textContent = "Assets Temporarily Judged & Frozen";
+        modalCopy.textContent = reason || "Your Delusion Index exceeded legal office limits. Please submit receipts for every 3AM purchase immediately.";
+        modalActions.innerHTML = "";
+
+        const btn1 = document.createElement("button");
+        btn1.className = "tool-btn primary";
+        btn1.textContent = "☕ Bribe Auditor w/ Oat Milk";
+        btn1.onclick = () => {
+          sfx.ding();
+          appShell.classList.remove("audit-panic");
+          auditModalBackdrop.classList.remove("open");
+          state.items.push({ item: "Auditor Hush Cortado", category: "Bribery", amount: 12.50, excuse: "Off-the-books peace treaty", gaslit: true });
+          state.auditorMood = "smug";
+          state.auditorLine = "Fine. Audit paused. Put the $12.50 bribe on row " + (3 + state.items.length - 1) + ".";
+          render();
+        };
+
+        const btn2 = document.createElement("button");
+        btn2.className = "tool-btn danger";
+        btn2.textContent = "😭 Confess & Reset Budget";
+        btn2.onclick = () => {
+          sfx.click();
+          appShell.classList.remove("audit-panic");
+          auditModalBackdrop.classList.remove("open");
+          state.budgetCap = 500;
+          state.auditorMood = "skeptical";
+          state.auditorLine = "Confession logged. Budget cap generously raised to $500. Don't blow it on LED coasters.";
+          render();
+        };
+
+        modalActions.append(btn1, btn2);
+        auditModalBackdrop.classList.add("open");
+        render();
+      }
+
+      function triggerGoldenParachute() {
+        sfx.fanfare();
+        state.goldenMode = true;
+        appShell.classList.add("golden-mode");
+        appShell.classList.remove("audit-panic");
+        state.auditorMood = "smug";
+        state.auditorLine = "Welcome to the C-Suite! Financial laws no longer apply to you.";
+
+        auditModal.classList.add("golden");
+        modalStamp.textContent = "EXECUTIVE IMMUNITY";
+        modalHeading.textContent = "Golden Parachute Deployed!";
+        modalCopy.textContent = "Congratulations! By typing =GOLDENPARACHUTE(), all bad financial decisions are now reclassified as 'Strategic Synergy.' Delusion Index set to 0%.";
+        modalActions.innerHTML = "";
+
+        const btn = document.createElement("button");
+        btn.className = "tool-btn primary";
+        btn.textContent = "🥂 Return to Luxury Sheet";
+        btn.onclick = () => {
+          sfx.click();
+          auditModalBackdrop.classList.remove("open");
+        };
+        modalActions.appendChild(btn);
+        auditModalBackdrop.classList.add("open");
+        render();
+      }
+
+      /* -------------------- Sentient Face SVG Builder -------------------- */
+      function buildAuditorSVG(mood) {
+        let browL = "M22 24 Q30 21 38 24";
+        let browR = "M58 24 Q66 21 74 24";
+        let mouth = "M36 53 Q48 51 60 53";
+        let pupilOffsetY = 0;
+        let sweat = "";
+        let shades = "";
+
+        if (mood === "skeptical") {
+          browL = "M22 25 Q30 25 38 24";
+          browR = "M58 19 Q66 14 74 20"; // raised eyebrow
+          mouth = "M38 54 L59 51";
+        } else if (mood === "angry") {
+          browL = "M22 20 L39 27";
+          browR = "M74 20 L57 27";
+          mouth = "M36 57 Q48 48 60 57";
+          sweat = `<path d="M81 26 C84 32 84 37 80 39 C76 37 77 32 81 26 Z" fill="#38bdf8"/>`;
+        } else if (mood === "smug") {
+          browL = "M22 21 Q30 18 38 22";
+          browR = "M58 22 Q66 18 74 21";
+          mouth = "M36 51 Q48 60 62 49";
+          if (state.goldenMode) {
+            shades = `<rect x="20" y="25" width="22" height="14" rx="3" fill="#111827"/>
+                      <rect x="54" y="25" width="22" height="14" rx="3" fill="#111827"/>
+                      <line x1="42" y1="31" x2="54" y2="31" stroke="#111827" stroke-width="3"/>`;
+          }
+        }
+
+        const pupilShiftX = Math.max(-2.5, Math.min(2.5, (state.selected.col - 2.5) * 0.9));
+
+        return `
+          <svg viewBox="0 0 96 72" width="96" height="72" aria-hidden="true">
+            <rect x="6" y="4" width="84" height="64" rx="10" fill="#fff" stroke="#16a34a" stroke-width="2.5"/>
+            <path d="${browL}" stroke="#1f2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="${browR}" stroke="#1f2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <circle cx="31" cy="34" r="7.5" fill="#f8fafc" stroke="#334155" stroke-width="1.8"/>
+            <circle cx="65" cy="34" r="7.5" fill="#f8fafc" stroke="#334155" stroke-width="1.8"/>
+            <circle cx="${31 + pupilShiftX}" cy="${34 + pupilOffsetY}" r="3.2" fill="#111827"/>
+            <circle cx="${65 + pupilShiftX}" cy="${34 + pupilOffsetY}" r="3.2" fill="#111827"/>
+            ${shades}
+            <path d="${mouth}" stroke="#1f2937" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+            ${sweat}
+          </svg>
+        `;
+      }
+
+      /* -------------------- Cell Addressing & Rendering -------------------- */
+      function cellRef(row, col) {
+        return `${COL_LETTERS[col]}${row + 1}`;
+      }
+
+      function getCellRawValue(row, col) {
+        if (row === 0) {
+          if (col === 0) return "BUDGET CAP ($):";
+          if (col === 2) return state.budgetCap.toFixed(2);
+          if (col === 3) return "Edit C1 to test your luck";
+          return "";
+        }
+        if (row === 1) {
+          return ["Expense Item", "Category", "Amount ($)", "Excuse / Justification", "Audit Verdict", "Sentient Auditor (F2)"][col];
+        }
+        const itemIdx = row - 2;
+        if (itemIdx < state.items.length) {
+          const it = state.items[itemIdx];
+          if (col === 0) return it.item;
+          if (col === 1) return it.category;
+          if (col === 2) return Number(it.amount).toFixed(2);
+          if (col === 3) return it.excuse;
+          if (col === 4) return evaluateVerdict(it).code;
+          return "=AUDITOR.WATCH(A:E)";
+        }
+        // Summary row
+        if (col === 0) return "TOTAL MONTHLY DAMAGE";
+        if (col === 2) return `=SUM(C3:C${2 + state.items.length})`;
+        if (col === 4) return totalSpent() > state.budgetCap && !state.goldenMode ? "#OVER_BUDGET!" : "#SUSPICIOUS";
+        return "";
+      }
+
+      function showStickyComment(anchorEl, title, body) {
+        sfx.notePop();
+        stickyTitle.textContent = title;
+        stickyBody.textContent = body;
+        stickyComment.classList.add("visible");
+
+        const rect = anchorEl.getBoundingClientRect();
+        const popW = 250;
+        let left = rect.right + 8;
+        if (left + popW > window.innerWidth - 10) {
+          left = Math.max(10, rect.left - popW - 8);
+        }
+        let top = rect.top - 4;
+        if (top + 130 > window.innerHeight - 20) {
+          top = Math.max(50, window.innerHeight - 150);
+        }
+        stickyComment.style.left = `${left}px`;
+        stickyComment.style.top = `${top}px`;
+      }
+
+      function hideStickyComment() {
+        stickyComment.classList.remove("visible");
+      }
+
+      function render() {
+        const totalRows = 2 + state.items.length + 1; // row 0 cap, row 1 headers, items, total row
+        sheetBody.innerHTML = "";
+
+        // Highlight active col header
+        document.querySelectorAll("#sheetTable thead th[data-col]").forEach(th => {
+          const c = Number(th.dataset.col);
+          th.classList.toggle("col-active", c === state.selected.col);
+        });
+
+        for (let r = 0; r < totalRows; r++) {
+          const tr = document.createElement("tr");
+          const rowTh = document.createElement("th");
+          rowTh.className = "row-header" + (r === state.selected.row ? " row-active" : "");
+          rowTh.textContent = r + 1;
+          tr.appendChild(rowTh);
+
+          for (let c = 0; c < 6; c++) {
+            // Merge F2..F(last) into the Sentient Auditor Cell
+            if (c === 5 && r === 1) {
+              const td = document.createElement("td");
+              td.rowSpan = totalRows - 1;
+              td.style.verticalAlign = "top";
+              td.style.padding = "0";
+              const delusion = computeDelusionIndex();
+              const box = document.createElement("div");
+              box.className = "sentient-cell-box " + (state.auditorMood === "angry" ? "angry" : state.auditorMood === "smug" ? "smug" : "");
+              box.innerHTML = `
+                <span class="auditor-tag">${state.goldenMode ? "C-SUITE ENABLER" : "CELL F2 · SENTIENT AUDITOR"}</span>
+                <div class="auditor-face-wrap" id="auditorFaceBtn" title="Poke the Auditor">
+                  ${buildAuditorSVG(state.auditorMood)}
+                </div>
+                <div class="auditor-speech">${escapeHtml(state.auditorLine)}</div>
+                <div class="delusion-meter-wrap">
+                  <div class="delusion-label">
+                    <span>Delusion Index</span>
+                    <span>${delusion}%</span>
+                  </div>
+                  <div class="delusion-track">
+                    <div class="delusion-fill" style="width:${Math.min(100, delusion)}%"></div>
+                  </div>
+                </div>
+              `;
+              box.querySelector("#auditorFaceBtn").addEventListener("click", (e) => {
+                e.stopPropagation();
+                sfx.notePop();
+                const pokes = [
+                  "Stop poking cell F2. I am not a stress ball, I am your fiscal conscience.",
+                  "Poking me won't erase that 3AM impulse gadget from row 5.",
+                  "Try typing =TAXFRAUD() or =GOLDENPARACHUTE() in the fx bar. Wait—don't.",
+                  "I have 14 red comment triangles and zero mercy."
+                ];
+                state.auditorMood = state.auditorMood === "angry" ? "skeptical" : "angry";
+                state.auditorLine = pokes[Math.floor(Math.random() * pokes.length)];
+                render();
+              });
+              td.appendChild(box);
+              tr.appendChild(td);
+              continue;
+            }
+            if (c === 5 && r > 1) {
+              continue; // covered by rowSpan
+            }
+
+            const td = document.createElement("td");
+            td.dataset.row = r;
+            td.dataset.col = c;
+            if (state.selected.row === r && state.selected.col === c) {
+              td.classList.add("selected");
+            }
+
+            const inner = document.createElement("div");
+            inner.className = "cell-inner";
+
+            if (r === 0) {
+              inner.classList.add("header-row");
+              if (c === 2) inner.classList.add("num");
+              if (c === 0) inner.textContent = "MONTHLY CAP ($)";
+              else if (c === 1) inner.textContent = "TARGET:";
+              else if (c === 2) inner.textContent = `$${state.budgetCap.toFixed(2)}`;
+              else if (c === 3) inner.textContent = "← Click C1 to raise (if you dare)";
+              else if (c === 4) {
+                const over = totalSpent() > state.budgetCap && !state.goldenMode;
+                inner.classList.add("verdict", over ? "bad" : "ok");
+                inner.textContent = over ? "#OVER_CAP!" : "#UNDER_WATCH";
+              } else if (c === 5) {
+                inner.textContent = "STATUS: WATCHING";
+              }
+            } else if (r === 1) {
+              inner.classList.add("header-row");
+              inner.textContent = getCellRawValue(1, c);
+            } else if (r - 2 < state.items.length) {
+              const item = state.items[r - 2];
+              if (c === 0) inner.textContent = item.item;
+              else if (c === 1) inner.textContent = item.category;
+              else if (c === 2) {
+                inner.classList.add("num");
+                inner.textContent = `$${(Number(item.amount) || 0).toFixed(2)}`;
+              } else if (c === 3) {
+                inner.textContent = item.excuse;
+                if (item.gaslit) inner.style.color = "#b91c1c";
+              } else if (c === 4) {
+                const v = evaluateVerdict(item);
+                inner.classList.add("verdict", v.tone);
+                inner.textContent = v.code;
+
+                // Red corner triangle for sticky-note comment
+                const tri = document.createElement("div");
+                tri.className = "comment-tri";
+                tri.title = "Click to read Auditor's snarky comment";
+                tri.addEventListener("click", (e) => {
+                  e.stopPropagation();
+                  showStickyComment(td, `Auditor Comment — ${cellRef(r, c)}`, v.comment);
+                });
+                td.appendChild(tri);
+              }
+            } else {
+              // Summary Total Row
+              inner.classList.add("summary-row");
+              if (c === 0) inner.textContent = "TOTAL DAMAGE";
+              else if (c === 1) inner.textContent = `${state.items.length} items`;
+              else if (c === 2) {
+                inner.classList.add("num");
+                inner.textContent = `$${totalSpent().toFixed(2)}`;
+              } else if (c === 3) {
+                const diff = totalSpent() - state.budgetCap;
+                inner.textContent = diff > 0 ? `$${diff.toFixed(2)} over budget` : `$${Math.abs(diff).toFixed(2)} remaining`;
+              } else if (c === 4) {
+                const over = totalSpent() > state.budgetCap && !state.goldenMode;
+                inner.classList.add("verdict", over ? "bad" : "ok");
+                inner.textContent = over ? "#BANKRUPT?" : "#FOR_NOW";
+              }
+            }
+
+            td.appendChild(inner);
+
+            // Selection & editing listeners
+            td.addEventListener("click", (e) => {
+              e.stopPropagation();
+              selectCell(r, c);
+              if (r >= 2 && r - 2 < state.items.length && c === 4) {
+                const v = evaluateVerdict(state.items[r - 2]);
+                showStickyComment(td, `Auditor Comment — ${cellRef(r, c)}`, v.comment);
+              } else {
+                hideStickyComment();
+              }
+            });
+
+            td.addEventListener("dblclick", (e) => {
+              e.stopPropagation();
+              beginEditCell(r, c);
+            });
+
+            tr.appendChild(td);
+          }
+          sheetBody.appendChild(tr);
+        }
+
+        updateChrome();
+        renderDenialLog();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function updateChrome() {
+        const ref = cellRef(state.selected.row, state.selected.col);
+        nameBox.textContent = ref;
+        formulaInput.value = getCellRawValue(state.selected.row, state.selected.col);
+
+        const spent = totalSpent();
+        const delusion = computeDelusionIndex();
+        topDelusionPct.textContent = `${delusion}%`;
+        delusionPill.classList.remove("low", "med");
+        if (delusion < 40) delusionPill.classList.add("low");
+        else if (delusion < 80) delusionPill.classList.add("med");
+
+        statusTotal.textContent = `SPENT: $${spent.toFixed(2)}`;
+        statusCap.textContent = `CAP: $${state.budgetCap.toFixed(2)}`;
+        statusMood.textContent = `MOOD: ${state.goldenMode ? "COMPLICIT" : state.auditorMood.toUpperCase()}`;
+        statusMode.textContent = state.goldenMode
+          ? "EXECUTIVE IMMUNITY ACTIVE"
+          : spent > state.budgetCap
+            ? "ALERT — OVER BUDGET CAP"
+            : "READY — ACTIVELY JUDGING";
+      }
+
+      function renderDenialLog() {
+        denialLogBody.innerHTML = "";
+        state.denialLog.forEach(entry => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><code>${escapeHtml(entry.time)}</code></td>
+            <td><strong>${escapeHtml(entry.cell)}</strong></td>
+            <td>${escapeHtml(entry.claimed)}</td>
+            <td style="color:#991b1b;">${escapeHtml(entry.intervention)}</td>
+          `;
+          denialLogBody.appendChild(tr);
+        });
+      }
+
+      function selectCell(r, c) {
+        sfx.click();
+        state.selected = { row: r, col: c };
+        render();
+      }
+
+      function isEditableCell(r, c) {
+        if (r === 0 && c === 2) return true; // Budget Cap
+        if (r >= 2 && r - 2 < state.items.length && c >= 0 && c <= 3) return true;
+        return false;
+      }
+
+      function commitCellEdit(r, c, rawValue) {
+        const val = String(rawValue).trim();
+        const ref = cellRef(r, c);
+
+        // Check special Easter egg formulas first
+        const egg = handleSpecialFormula(val, ref);
+        if (egg.handled) return;
+
+        // Check math formula
+        const mathVal = trySafeMathFormula(val);
+
+        if (r === 0 && c === 2) {
+          const num = mathVal !== null ? mathVal : parseFloat(val.replace(/[^0-9.-]/g, ""));
+          if (!Number.isFinite(num) || num <= 0) {
+            sfx.judgeBuzz();
+            state.auditorMood = "angry";
+            state.auditorLine = "Nice try setting your budget cap to nonsense. Keeping it at $" + state.budgetCap.toFixed(2) + ".";
+            render();
+            return;
+          }
+          if (num > 2000 && !state.goldenMode) {
+            sfx.judgeBuzz();
+            const gaslitCap = 420;
+            addDenialLog("C1", `$${num.toFixed(2)} cap`, `Gaslit down to $${gaslitCap}.00 ("Let's be realistic.")`);
+            state.budgetCap = gaslitCap;
+            state.auditorMood = "smug";
+            state.auditorLine = `You typed a $${num.toFixed(0)} budget cap? Cute. I corrected C1 to $${gaslitCap}.00 for your own safety.`;
+            showToast("Auditor quietly lowered your unrealistic budget cap to $420.");
+            render();
+            return;
+          }
+          state.budgetCap = num;
+          sfx.ding();
+          state.auditorMood = "skeptical";
+          state.auditorLine = `Budget cap updated to $${num.toFixed(2)}. Let's see how fast you ignore it.`;
+          render();
+          return;
+        }
+
+        const idx = r - 2;
+        if (idx < 0 || idx >= state.items.length) return;
+        const item = state.items[idx];
+
+        if (c === 0) {
+          item.item = val || "Mystery Purchase";
+          sfx.click();
+          state.auditorLine = `"${item.item}"? Sure, put it on the permanent record.`;
+        } else if (c === 1) {
+          item.category = val || "Regret";
+          sfx.click();
+        } else if (c === 2) {
+          const num = mathVal !== null ? mathVal : parseFloat(val.replace(/[^0-9.-]/g, ""));
+          const finalNum = Number.isFinite(num) ? Math.max(0, num) : item.amount;
+          item.amount = finalNum;
+          if (finalNum >= 100) {
+            sfx.judgeBuzz();
+            state.auditorMood = "angry";
+            state.auditorLine = `$${finalNum.toFixed(2)}?! My cell borders are literally sweating right now.`;
+          } else {
+            sfx.ding();
+            state.auditorMood = "skeptical";
+            state.auditorLine = mathVal !== null
+              ? "Formula evaluated cleanly. Your spending choices did not."
+              : SNARKY_COMMENTS[Math.floor(Math.random() * SNARKY_COMMENTS.length)];
+          }
+          if (finalNum === 0) {
+            addDenialLog(ref, "$0.00", "Flagged as #LIAR! (Suspiciously free)");
+          }
+        } else if (c === 3) {
+          // Check gaslighting keywords in excuse!
+          let finalExcuse = val || "No comment";
+          let wasGaslit = false;
+          for (const [key, replacement] of Object.entries(EXCUSES_GASLIGHT)) {
+            if (finalExcuse.toLowerCase().includes(key)) {
+              addDenialLog(ref, finalExcuse, `Auto-corrected to "${replacement}"`);
+              finalExcuse = replacement;
+              wasGaslit = true;
+              break;
+            }
+          }
+          item.excuse = finalExcuse;
+          item.gaslit = item.gaslit || wasGaslit;
+          if (wasGaslit) {
+            sfx.judgeBuzz();
+            state.auditorMood = "smug";
+            state.auditorLine = `I translated your excuse in ${ref} to "${finalExcuse}" for accuracy.`;
+            showToast(`Gaslit ${ref} → "${finalExcuse}"`);
+          } else {
+            sfx.click();
+            state.auditorLine = `"${finalExcuse}" — bold defense. Let's see how it holds up in court.`;
+          }
+        }
+
+        render();
+        if (item.gaslit) {
+          const cell = sheetBody.querySelector(`td[data-row="${r}"][data-col="${c}"]`);
+          if (cell) cell.classList.add("gaslit-flash");
+        }
+      }
+
+      function beginEditCell(r, c) {
+        if (!isEditableCell(r, c)) {
+          sfx.judgeBuzz();
+          showToast(c === 4 ? "Verdict cells are locked by Corporate Compliance." : "Cell is read-only. Try columns A–D or C1.");
+          return;
+        }
+        const td = sheetBody.querySelector(`td[data-row="${r}"][data-col="${c}"]`);
+        if (!td) return;
+        if (td.querySelector("input.cell-editor")) return;
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "cell-editor";
+        input.value = getCellRawValue(r, c);
+        td.appendChild(input);
+        input.focus();
+        input.select();
+
+        let finished = false;
+        const finish = (save) => {
+          if (finished) return;
+          finished = true;
+          if (save) commitCellEdit(r, c, input.value);
+          else render();
+        };
+
+        input.addEventListener("keydown", (e) => {
+          e.stopPropagation();
+          if (e.key === "Enter") {
+            e.preventDefault();
+            finish(true);
+            selectCell(Math.min(1 + state.items.length, r + 1), c);
+          } else if (e.key === "Tab") {
+            e.preventDefault();
+            finish(true);
+            selectCell(r, Math.min(4, c + 1));
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            finish(false);
+          }
+        });
+
+        input.addEventListener("blur", () => finish(true));
+      }
+
+      /* -------------------- Toolbar & Keyboard Wiring -------------------- */
+      formulaInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const { row, col } = state.selected;
+          if (isEditableCell(row, col)) {
+            commitCellEdit(row, col, formulaInput.value);
+          } else {
+            const egg = handleSpecialFormula(formulaInput.value, cellRef(row, col));
+            if (!egg.handled) {
+              sfx.judgeBuzz();
+              showToast("Selected cell is read-only — select columns A–D or C1 to apply.");
+            }
+          }
+          formulaInput.blur();
+        }
+      });
+
+      fxBtn.addEventListener("click", () => {
+        sfx.notePop();
+        state.fxClickCount += 1;
+        if (state.fxClickCount >= 5) {
+          state.fxClickCount = 0;
+          triggerAuditMode("You poked the fx button 5 times looking for tax loopholes. Compliance has arrived.");
+          return;
+        }
+        const samples = ["=SUM(C3:C7)", "=SALARY()", "=COFFEE()", "=TAXFRAUD()", "=GOLDENPARACHUTE()"];
+        const pick = samples[state.fxClickCount % samples.length];
+        formulaInput.value = pick;
+        formulaInput.focus();
+        showToast(`Formula hint loaded: ${pick} (Press Enter!)`);
+      });
+
+      document.getElementById("addRowBtn").addEventListener("click", () => {
+        sfx.click();
+        const presets = [
+          { item: "Midnight Boba Tea", category: "Survival", amount: 9.75, excuse: "Needed chewy pearls" },
+          { item: "Artisanal Scented Candle", category: "Vibes", amount: 34.00, excuse: "Smells like productivity" },
+          { item: "Mechanical Keyboard Keycaps", category: "Tech", amount: 68.00, excuse: "Makes Excel louder" },
+          { item: "Overpriced Airport Sandwich", category: "Travel", amount: 21.50, excuse: "No alternatives" }
+        ];
+        const next = presets[Math.floor(Math.random() * presets.length)];
+        state.items.push({ ...next, gaslit: false });
+        state.auditorMood = "skeptical";
+        state.auditorLine = `Added "${next.item}". Double-click any cell in A–D to confess something worse.`;
+        selectCell(2 + state.items.length - 1, 0);
+      });
+
+      document.querySelectorAll("[data-splurge]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const kind = btn.dataset.splurge;
+          const map = {
+            cortado: { item: "Single Oat Cortado", category: "Caffeine", amount: 9.00, excuse: "Emotional hydration" },
+            gadget: { item: "3AM USB Plasma Lamp", category: "Impulse", amount: 149.00, excuse: "Helps me focus" },
+            delivery: { item: "1.2 Mile Food Delivery", category: "Convenience", amount: 38.50, excuse: "Shoes were far away" },
+            crypto: { item: "Buying The 9th Dip", category: "Finance", amount: 250.00, excuse: "Guaranteed rebound" }
+          };
+          const row = map[kind];
+          if (!row) return;
+          state.items.push({ ...row, gaslit: false });
+          sfx.judgeBuzz();
+          state.auditorMood = "angry";
+          state.auditorLine = `Seriously? Another $${row.amount.toFixed(2)} for "${row.item}"? Adding a red comment triangle immediately.`;
+          addDenialLog(`A${2 + state.items.length}`, row.item, `Quick-splurge flagged ($${row.amount.toFixed(2)})`);
+          selectCell(2 + state.items.length - 1, 4);
+        });
+      });
+
+      document.getElementById("autoJustifyBtn").addEventListener("click", () => {
+        sfx.judgeBuzz();
+        const snark = [
+          "Poor Impulse Control",
+          "Algorithmic Hypnosis",
+          "Avoidance Behavior",
+          "Unexplained Lifestyle Creep",
+          "Future Garage Sale Lot"
+        ];
+        state.items.forEach((it, idx) => {
+          const old = it.excuse;
+          const next = snark[idx % snark.length];
+          if (old !== next) {
+            it.excuse = next;
+            it.gaslit = true;
+          }
+        });
+        addDenialLog("D3:D" + (2 + state.items.length), "User excuses", "Auditor replaced all excuses with brutally honest translations.");
+        state.auditorMood = "smug";
+        state.auditorLine = "There. I fixed all your excuses in column D to reflect objective reality.";
+        showToast("Column D auto-justified for brutal honesty.");
+        render();
+      });
+
+      document.getElementById("shredBtn").addEventListener("click", () => {
+        sfx.shredder();
+        sheetTable.classList.add("shredding");
+        showToast("Shredding financial evidence...");
+        setTimeout(() => {
+          sheetTable.classList.remove("shredding");
+          sfx.ding();
+          state.auditorMood = "smug";
+          state.auditorLine = "Nice try. Restored everything from CLOUD_BACKUP_ETERNAL.xlsx.";
+          addDenialLog("ALL", "Attempted Shred", "Blocked & restored from eternal cloud backup");
+          showToast("Restored from cloud backup. Nothing is ever forgotten.");
+          render();
+        }, 600);
+      });
+
+      document.getElementById("auditBtn").addEventListener("click", () => {
+        state.auditClickCount += 1;
+        triggerAuditMode(`Manual Corporate Audit #${state.auditClickCount} initiated. Total questionable spending: $${totalSpent().toFixed(2)}.`);
+      });
+
+      document.getElementById("soundToggle").addEventListener("click", () => {
+        sfx.muted = !sfx.muted;
+        document.getElementById("soundIcon").textContent = sfx.muted ? "🔇" : "🔊";
+        document.getElementById("soundLabel").textContent = sfx.muted ? "Muted" : "Audio On";
+        if (!sfx.muted) sfx.click();
+      });
+
+      document.getElementById("cornerHeader").addEventListener("click", () => {
+        sfx.notePop();
+        state.auditorLine = "Selecting all cells won't help you escape accountability.";
+        render();
+      });
+
+      stickyClose.addEventListener("click", hideStickyComment);
+      document.addEventListener("click", (e) => {
+        if (!stickyComment.contains(e.target) && !e.target.classList.contains("comment-tri")) {
+          hideStickyComment();
+        }
+      });
+
+      // Sheet tab switching
+      document.querySelectorAll(".sheet-tab").forEach(tabBtn => {
+        tabBtn.addEventListener("click", () => {
+          sfx.click();
+          hideStickyComment();
+          const tab = tabBtn.dataset.tab;
+          state.activeTab = tab;
+          document.querySelectorAll(".sheet-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+          sheetTable.style.display = tab === "budget" ? "table" : "none";
+          document.getElementById("denialLogView").classList.toggle("active", tab === "denial");
+          document.getElementById("formulasView").classList.toggle("active", tab === "formulas");
+        });
+      });
+
+      // Secret Formulas tab buttons
+      document.querySelectorAll("[data-run-formula]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const f = btn.dataset.runFormula;
+          document.querySelector('.sheet-tab[data-tab="budget"]').click();
+          if (f.startsWith("=SUM")) {
+            sfx.ding();
+            const sum = totalSpent();
+            state.auditorMood = "skeptical";
+            state.auditorLine = `${f} = $${sum.toFixed(2)}. Congratulations, the addition works. Your budget does not.`;
+            showToast(`${f} → $${sum.toFixed(2)}`);
+            render();
+          } else {
+            handleSpecialFormula(f, "fx");
+          }
+        });
+      });
+
+      // Keyboard navigation on the sheet
+      document.addEventListener("keydown", (e) => {
+        if (state.activeTab !== "budget") return;
+        if (document.activeElement === formulaInput || document.activeElement.classList.contains("cell-editor")) return;
+        if (auditModalBackdrop.classList.contains("open")) return;
+
+        const maxRow = 2 + state.items.length;
+        let { row, col } = state.selected;
+
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          selectCell(Math.max(0, row - 1), col);
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          selectCell(Math.min(maxRow, row + 1), col);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          selectCell(row, Math.max(0, col - 1));
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          selectCell(row, Math.min(4, col + 1));
+        } else if (e.key === "Enter" || e.key === "F2") {
+          e.preventDefault();
+          beginEditCell(row, col);
+        }
+      });
+
+      // Initial render
+      render();
+    })();
+  </script>
+
+<script>window.__BORED_AI_SLUG__="sentient-spreadsheet-auditor";</script>
+<script src="report-widget.js"></script>
+</body>
+</html>
